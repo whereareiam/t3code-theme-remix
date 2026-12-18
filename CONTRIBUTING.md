@@ -28,7 +28,7 @@ bun run screenshots
 
 The command builds Remix, starts the T3 Code web client on loopback with a temporary home directory and opens a fresh Chrome profile. A local demo provider supplies the sample messages, commands, usage figures and subagents. No model account is required. The sample commands are displayed as text. The workspace and browser close after the capture.
 
-Review all four images in [the screenshots folder](.github/assets/screenshots) before committing. In both appearances, check that the 2800 × 1820 workspace shows Settled, the highlighted pull request and both agents in Lineage. The separate pull request header should show the Rebase and merge button and passing checks. Timestamps, durations and animation frames can vary.
+Review the [dark and light screenshots](.github/assets/screenshots) before committing. Check that each 2800 × 1820 image shows Settled, the highlighted pull request and both agents in Lineage. Timestamps, durations and animation frames can vary.
 
 [workspace.js](scripts/screenshots/workspace.js) supplies fictional pull request data over the local connection. T3 renders both views without a code host account. Before writing the files, the command checks the merge action, the Settled button while scrolling, reduced motion, Lineage in a fork, the question composer, grouped threads and spacing around a simulated disk warning.
 

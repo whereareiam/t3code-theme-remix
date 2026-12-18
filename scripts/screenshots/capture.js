@@ -80,7 +80,7 @@ async function checkLineage(page) {
   assert((await status.boundingBox()).width > 1, "Reveal the fork status on hover");
 }
 
-async function captureReview(page, shots) {
+async function checkPullRequest(page) {
   const header = page.locator('[class~="@container/pr-header"]');
   const merge = header.getByRole("button", { name: "Rebase and merge", exact: true });
   await merge.waitFor();
@@ -98,7 +98,6 @@ async function captureReview(page, shots) {
     const background = () => merge.evaluate((el) => getComputedStyle(el).backgroundColor);
     assert.equal(await background(), colorScheme === "dark" ? "rgb(44, 44, 44)" : "rgb(244, 244, 245)");
     await merge.locator('[data-slot="animated-width"]').waitFor();
-    shots["pull-request-" + colorScheme] = await header.screenshot({ animations: "disabled", caret: "hide" });
     await merge.hover();
     assert.equal(await background(), colorScheme === "dark" ? "rgb(56, 56, 56)" : "rgb(228, 228, 231)");
     await merge.focus();
@@ -442,7 +441,7 @@ async function render(url) {
     assert(!shots.dark.equals(shots.light));
     await settled.click();
     await review.click();
-    await captureReview(page, shots);
+    await checkPullRequest(page);
     await checkLineage(page);
     await checkQuestionComposer(page, sidebar);
     await checkGroupedThreads(page, sidebar);
