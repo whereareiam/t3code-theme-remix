@@ -80,7 +80,6 @@
 }
 /* A single delegation has no group or panel. Draw one rail per tree. */
 [data-subagent-group] [data-slot="collapsible-panel"] > div:has([data-v2-item-type="subagent"]),
-[data-thread-relationships-panel] ul:has(> li),
 [data-v2-item-type="subagent"]:not([data-subagent-group] *) {
   border: 0;
   border-inline-start: 1px solid color-mix(in srgb, var(--foreground) 18%, transparent);

@@ -1,12 +1,12 @@
 ---
-version: 0.0.2
+version: 0.0.3
 ---
 
-# Remix 0.0.2
+# Remix 0.0.3
 
-Grouped threads now fit on one line when they have at most one badge. Machine warnings wrap without covering the dismiss button and sit evenly between Settled and the footer.
+Settled stays in place and fully visible as you open, scroll and close the list. Its arrow, divider and rows now move together.
 
-When an agent asks a question, the answer field keeps its background and outline.
+Thread Details gives more space to pull request titles and related sessions. Lineage uses compact status indicators for siblings and keeps the source conversation’s merge action separate.
 
 Download `remix.json` below and follow the [installation guide](https://github.com/whereareiam/t3code-theme-remix#install).
 

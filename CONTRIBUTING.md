@@ -28,7 +28,9 @@ bun run screenshots
 
 The command builds Remix, starts the T3 Code web client on loopback with a temporary home directory and opens a fresh Chrome profile. A local demo provider supplies the sample messages, commands, usage figures and subagents. No model account is required. The sample commands are displayed as text. The workspace and browser close after the capture.
 
-Review [dark.png](.github/assets/screenshots/dark.png) and [light.png](.github/assets/screenshots/light.png) before committing them. The command checks both appearances, expanded work, sidebar status placement and the 2800 × 1820 image dimensions. Before writing either file, it also checks the question composer, grouped thread rows and spacing around a simulated disk warning. Timestamps, durations and animation frames can vary.
+Review [dark.png](.github/assets/screenshots/dark.png) and [light.png](.github/assets/screenshots/light.png) before committing them. The command checks both appearances, expanded work, sidebar status placement and the 2800 × 1820 image dimensions. Timestamps, durations and animation frames can vary.
+
+Before writing either file, the command also checks the Settled button while scrolling, reduced motion, Lineage in a fork, the question composer, grouped threads and spacing around a simulated disk warning. It checks pull request styles against sample markup in the T3 client without connecting to a code host.
 
 Tested with T3 Code Beta 0.1.16. If an update changes the interface, check the English control names in [capture.js](scripts/screenshots/capture.js). The project list lives in [workspace.js](scripts/screenshots/workspace.js) and the sample conversation and provider protocol live in [provider.js](scripts/screenshots/provider.js).
 

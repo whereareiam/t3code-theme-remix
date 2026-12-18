@@ -56,13 +56,119 @@
   border-color: #252525 !important;
 }
 
+/* The current PR and each additional PR have separate title and action buttons.
+   Highlight their shared row without moving the individual focus targets. */
+[data-thread-details-panel] div:has(> button > .line-clamp-2):has(> button + div.ps-9) {
+  padding: 6px 0;
+  border-radius: 8px;
+
+  &:is(:hover, :has(:focus-visible)) {
+    background-color: color-mix(in srgb, var(--foreground) 5.5%, var(--background));
+  }
+  & > button {
+    padding: 0 8px;
+    gap: 8px;
+    min-height: 0;
+    border-width: 0;
+    &:is(:hover, :focus-visible) {
+      color: var(--foreground);
+    }
+    & > .line-clamp-2 {
+      -webkit-line-clamp: 3;
+      overflow-wrap: anywhere;
+    }
+  }
+  & > div.ps-9 {
+    margin-block-start: 5px;
+    padding-inline: 32px 8px;
+  }
+}
+
+/* T3 uses important hover utilities. Keep the title transparent over the row. */
+@layer utilities {
+  [data-thread-details-panel] button:has(> .line-clamp-2):has(+ div.ps-9) {
+    background-color: transparent !important;
+  }
+}
+
+/* Only merge actions have an animated confirmation label in the PR header. */
+[class~="@container/pr-header"] button.bg-primary:has(> [data-slot="animated-width"]) {
+  background-color: #f4f4f5;
+  border-color: #d4d4d8;
+  color: #27272a;
+  border-radius: 6px;
+  gap: 6px;
+  &:not(:focus-visible) {
+    box-shadow: none;
+  }
+  &:is(:hover, [data-pressed]):not(:disabled, [aria-disabled="true"]) {
+    background-color: #e4e4e7;
+  }
+  .dark & {
+    background-color: #2c2c2c;
+    border-color: #404040;
+    color: #e3e3e3;
+    &:is(:hover, [data-pressed]):not(:disabled, [aria-disabled="true"]) {
+      background-color: #383838;
+      color: #fff;
+    }
+  }
+}
+
 [data-thread-relationships-panel] ul > li {
   min-width: 0;
-  & > :is(button, a, [role="button"]):first-child {
-    padding-block: 0.2rem;
-    min-height: 1.7rem;
-  }
   & span.truncate.text-sm {
     font-size: 0.8125rem;
+    font-weight: 400;
+  }
+
+  /* A source with a merge action uses a split control. Keep its arrow and action. */
+  & > button:first-child:has(> span:first-child > .border-card.rounded-full) {
+    gap: 8px;
+    padding-inline: 8px;
+    & > span:first-child {
+      width: 10px;
+      & > :first-child {
+        display: none;
+      }
+      & > .border-card.rounded-full {
+        position: static;
+        width: 6px;
+        height: 6px;
+        border: 0;
+        &.bg-info {
+          width: 10px;
+          height: 10px;
+          background: transparent;
+          border: 1.5px solid color-mix(in srgb, var(--foreground) 25%, transparent);
+          border-top-color: var(--foreground);
+          @media (prefers-reduced-motion: no-preference) {
+            animation: remix-session-spin 1.05s linear infinite;
+          }
+        }
+      }
+    }
+
+    /* Preserve the accessible status and reveal the exact state or elapsed time
+       on inspection. Stop controls still take precedence over their timer. */
+    @media (hover: hover) {
+      &:not(:hover, :focus-visible) > span.text-2xs:last-child,
+      & > span.text-2xs.group-hover\:opacity-0:last-child {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+      }
+    }
+  }
+  &:has(> button + div.absolute) > button {
+    padding-inline-end: 2rem;
+  }
+  & > div[class~="group/details-split"]:has(> button + span + button) {
+    & > button:first-child > span:first-child > .border-card.rounded-full,
+    & > span.text-2xs:last-child {
+      display: none;
+    }
   }
 }
