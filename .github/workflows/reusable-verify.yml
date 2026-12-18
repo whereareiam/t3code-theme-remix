@@ -1,0 +1,39 @@
+name: Verify
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Branch, commit or tag to verify.
+        type: string
+        required: true
+      artifact:
+        description: Name of the downloadable build, if needed.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Format, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - uses: actions/upload-artifact@v7
+        if: inputs.artifact != ''
+        with:
+          name: ${{ inputs.artifact }}
+          path: dist/remix.json
+          if-no-files-found: error
+          retention-days: 14

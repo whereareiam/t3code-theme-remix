@@ -1,0 +1,197 @@
+/* The toolbar stays below the text field. The editor expands for multiline input. */
+@media (min-width: 720px) {
+  [data-slot="composer-shell"]:has([data-chat-composer-body] .composer-tiptap) {
+    --remix-input: color-mix(in srgb, var(--foreground) 9%, var(--background));
+    --remix-edge: color-mix(in srgb, var(--foreground) 12%, transparent);
+  }
+  @container composer-surface (min-width: 28rem) {
+    /* Use the same input frame in ordinary chats and attached prompts. */
+    [data-slot="composer-host"]:has(
+      [data-chat-composer-surface][data-chat-composer-mobile-collapsed="false"] .composer-tiptap
+    ),
+    [data-chat-composer-main-surface]:has(
+      [data-chat-composer-surface][data-chat-composer-mobile-collapsed="false"] .composer-tiptap
+    ) {
+      background: transparent !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      &::before,
+      &::after {
+        display: none !important;
+      }
+    }
+  }
+  [data-slot="composer-shell"]:has(.composer-tiptap) {
+    box-shadow: none !important;
+    &::before {
+      display: none !important;
+    }
+    & [data-slot="composer-banner-attachment"] {
+      width: 100% !important;
+      margin-block-end: 0 !important;
+    }
+    & [data-composer-banner-surface="attached"] {
+      --chat-composer-attachment-overlap: 0px !important;
+      margin-block-end: 8px;
+      &::before {
+        border-radius: 14px !important;
+        border-top-width: 1px !important;
+        mask-image: none !important;
+        background-image: linear-gradient(
+          var(--chat-composer-attached-tint),
+          var(--chat-composer-attached-tint)
+        ) !important;
+        box-shadow: none !important;
+      }
+    }
+  }
+  @container composer-surface (min-width: 28rem) {
+    /* The editor and the actions share a row. Each control group owns its width. */
+    [data-slot="composer-shell"]:has(
+        [data-chat-composer-mobile-collapsed="false"] > [data-chat-composer-footer]
+      ):has(.composer-tiptap):not(
+        :has(
+          [data-chat-composer-dictation-pill],
+          [data-chat-composer-top-drawer],
+          [data-chat-composer-validation]:not(:empty)
+        )
+      ) {
+      & [data-chat-composer-surface] {
+        position: relative;
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr) max-content;
+        grid-template-rows: auto;
+        align-items: start;
+        isolation: isolate;
+        padding-bottom: 38px;
+        &::before {
+          content: "";
+          grid-area: 1 / 1 / 2 / -1;
+          align-self: stretch;
+          border-radius: 15px;
+          background: var(--remix-input, var(--muted));
+          box-shadow: inset 0 0 0 1px var(--remix-edge, var(--border));
+          pointer-events: none;
+          z-index: -1;
+        }
+        & > [data-chat-composer-body] {
+          grid-area: 1 / 2;
+          min-width: 0;
+          min-height: 44px;
+          padding: 11px 10px !important;
+          overflow-wrap: anywhere;
+        }
+        & .composer-tiptap {
+          line-height: 22px !important;
+          min-height: 30px !important;
+          font-size: 0.9375rem;
+        }
+        & > [data-chat-composer-footer] {
+          display: contents;
+        }
+        & [data-chat-composer-footer] > div:not([data-chat-composer-actions]) {
+          grid-area: 1 / 1;
+          margin: 6px 0 6px 6px;
+          display: flex;
+          align-items: center;
+          min-height: 32px;
+        }
+        & [data-chat-composer-actions="right"] {
+          grid-area: 1 / 3;
+          position: static !important;
+          margin: 6px 6px 6px 0;
+          min-height: 32px;
+          width: max-content;
+        }
+        & [data-chat-composer-footer-controls] {
+          position: absolute !important;
+          inset: auto 5px 0;
+          min-height: 32px;
+        }
+        & [data-chat-composer-footer-controls] button {
+          font-size: 0.8125rem !important;
+          font-weight: 400;
+        }
+        & [aria-label="Attach files or a folder"] {
+          width: 32px !important;
+          height: 32px !important;
+          display: inline-flex !important;
+          padding: 0 !important;
+          align-items: center !important;
+          justify-content: center !important;
+          color: var(--foreground);
+          & svg {
+            display: none;
+          }
+          &::before {
+            content: "";
+            position: static;
+            inset: auto;
+            transform: none;
+            width: 14px;
+            height: 14px;
+            background:
+              linear-gradient(currentColor, currentColor) center / 100% 1.25px no-repeat,
+              linear-gradient(currentColor, currentColor) center / 1.25px 100% no-repeat;
+          }
+        }
+        & [data-chat-composer-actions="right"] button:disabled {
+          background: transparent !important;
+          color: var(--muted-foreground) !important;
+        }
+      }
+      /* T3 measures both toolbars. Give the context strip all space before the picker. */
+      @supports (right: anchor(--remix-picker left)) {
+        &:has([data-slot="composer-context-strip"]):has(
+            [data-chat-composer-footer-controls]
+              :is([data-chat-provider-model-picker], [data-chat-provider-unavailable])
+          ) {
+          & [data-chat-composer-footer-controls] {
+            inset-inline-start: 55%;
+            & :is([data-chat-provider-model-picker], [data-chat-provider-unavailable]) {
+              anchor-name: --remix-picker;
+            }
+          }
+          & > [data-slot="composer-host"] + div {
+            position: absolute;
+            z-index: 11;
+            left: 0;
+            right: anchor(--remix-picker left);
+            top: anchor(--remix-picker center);
+            translate: 0 -50%;
+          }
+          & [data-slot="composer-context-strip"] {
+            padding-block: 0;
+            padding-inline: 8px 4px;
+            min-height: 32px;
+          }
+        }
+      }
+    }
+  }
+}
+
+.dark [data-slot="composer-shell"]:has(.composer-tiptap) {
+  --remix-input: var(--app-theme-surface-raised) !important;
+  --remix-edge: var(--app-theme-input) !important;
+}
+
+/* Mask the scrolling conversation under the entire dock, including its footer. */
+[data-chat-composer-overlay]:has([data-chat-composer-form])::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset-block: -46px 0;
+  inset-inline: var(--chat-lane-inset-start, 0px) var(--chat-lane-inset-end, 0px);
+  background: linear-gradient(
+    to bottom,
+    transparent 0,
+    color-mix(in srgb, var(--background) 6%, transparent) 6px,
+    color-mix(in srgb, var(--background) 23%, transparent) 14px,
+    color-mix(in srgb, var(--background) 50%, transparent) 23px,
+    color-mix(in srgb, var(--background) 77%, transparent) 32px,
+    color-mix(in srgb, var(--background) 94%, transparent) 40px,
+    var(--background) 46px
+  );
+}

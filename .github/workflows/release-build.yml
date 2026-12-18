@@ -1,0 +1,41 @@
+name: Release Build
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release-tag:
+        description: Published release tag to rebuild.
+        required: true
+        type: string
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.release-tag }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/reusable-verify.yml
+    with:
+      ref: refs/tags/${{ github.event.release.tag_name || inputs.release-tag }}
+      artifact: remix-release-${{ github.run_id }}-${{ github.run_attempt }}
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: remix-release-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Upload the verified theme
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release-tag }}
+        run: gh release upload "$RELEASE_TAG" remix.json --clobber

@@ -1,0 +1,41 @@
+name: Bug report
+description: Something looks wrong or stops working with Remix enabled.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Remix version
+      description: Give the release tag or the commit you built.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: T3 Code version and platform
+      placeholder: T3 Code Beta 0.1.16 on macOS, desktop, dark mode
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the window width and which panels were open.
+      placeholder: |
+        1. Open a new thread
+        2. Open Thread Details
+        3. Narrow the window
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+      description: Does this also happen with the stock T3 Code theme?
+    validations:
+      required: true
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots
+      description: Crop or hide private messages, project names, hostnames and credentials.

@@ -1,0 +1,68 @@
+/* Keep inline details on the conversation canvas. Narrow-window popovers retain their backing. */
+[data-thread-details-panel="inline"] [data-thread-details-card] {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding-inline: 1rem 0.25rem;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+[data-thread-details-panel="inline"] [data-thread-details-card]::before,
+[data-thread-details-panel="inline"] [data-thread-details-card]::after {
+  content: none !important;
+}
+
+/* Follow the inline panel's left edge, from the toolbar to the window bottom. */
+[data-thread-details-panel="inline"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -0.75rem;
+  height: calc(100dvh - var(--workspace-topbar-height, 52px));
+  width: 1px;
+  background: var(--remix-detail-rule);
+  pointer-events: none;
+}
+
+/* Inset section rules and label spacing in the inline details column. */
+[data-thread-details-panel="inline"] {
+  --remix-detail-rule: color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+[data-thread-details-panel="inline"] section {
+  padding: 0.5rem 0 !important;
+  border-color: var(--remix-detail-rule) !important;
+}
+[data-thread-details-panel="inline"] section :is(h3, [data-thread-panel-run-context], button) {
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+[data-thread-details-panel="inline"] section h3 {
+  color: var(--foreground);
+}
+[data-thread-details-panel="inline"] section > div:first-child {
+  padding-inline: 0.25rem;
+}
+
+[data-thread-details-panel="inline"] section:has([data-thread-panel-run-context])::before {
+  content: "Environment";
+  display: block;
+  padding: 0.25rem 0.625rem 0.125rem;
+  font-size: 0.8125rem;
+  font-weight: 450;
+  color: var(--foreground);
+}
+
+.dark [data-thread-details-panel="inline"] section {
+  border-color: #252525 !important;
+}
+
+[data-thread-relationships-panel] ul > li {
+  min-width: 0;
+  & > :is(button, a, [role="button"]):first-child {
+    padding-block: 0.2rem;
+    min-height: 1.7rem;
+  }
+  & span.truncate.text-sm {
+    font-size: 0.8125rem;
+  }
+}

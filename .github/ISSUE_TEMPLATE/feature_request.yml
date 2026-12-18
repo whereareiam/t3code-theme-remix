@@ -1,0 +1,28 @@
+name: Suggestion
+description: Suggest a change to the appearance or layout of T3 Code.
+labels: [feature]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Where do you run into this and what are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe the change. A reference image with private details removed can help.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: What else have you considered?
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Sidebar, Composer, Conversation, Thread details, Theme, Other]

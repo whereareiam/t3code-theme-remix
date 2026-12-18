@@ -1,0 +1,222 @@
+/* Use the status in the row's accessible name and its native status icon.
+   Keep the original label for screen readers, including in compact project rows. */
+@keyframes remix-session-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+[data-thread-item] [data-sidebar-row] {
+  &:is([aria-label*=", Done,"], [aria-label$=", Done"]) span.text-success-foreground,
+  &:is([aria-label*=", Approval,"], [aria-label$=", Approval"]) span.text-warning-foreground,
+  &:is([aria-label*=", Input,"], [aria-label$=", Input"]) span.text-indigo-600,
+  &:is([aria-label*=", Request,"], [aria-label$=", Request"]) span.text-guest-foreground,
+  &:is(
+      [aria-label*=", Working,"],
+      [aria-label$=", Working"],
+      [aria-label*=", Setting up,"],
+      [aria-label$=", Setting up"],
+      [aria-label*=", Goal,"],
+      [aria-label$=", Goal"]
+    )
+    span.text-info-foreground,
+  &:is([aria-label*=", Waiting,"], [aria-label$=", Waiting"]) span.text-muted-foreground {
+    &:has(> svg[aria-hidden="true"]) {
+      display: inline-flex !important;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 16px;
+      font-size: 0 !important;
+      line-height: 0 !important;
+      gap: 0 !important;
+
+      & > * {
+        display: none !important;
+      }
+      &::before {
+        content: "";
+        box-sizing: border-box;
+        flex: none;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background-color: #fbb316;
+      }
+
+      &.text-success-foreground::before {
+        background-color: #4296ff;
+      }
+
+      &:is(.text-info-foreground, .text-muted-foreground)::before {
+        width: 11px;
+        height: 11px;
+        background-color: transparent;
+        border: 1.5px solid color-mix(in srgb, var(--foreground) 38%, transparent);
+      }
+
+      &.text-info-foreground::before {
+        border-color: color-mix(in srgb, var(--foreground) 22%, transparent);
+        border-top-color: var(--foreground);
+        border-right-color: var(--foreground);
+        @media (prefers-reduced-motion: no-preference) {
+          animation: remix-session-spin 1.05s linear infinite;
+        }
+      }
+    }
+  }
+}
+
+/* Match the sidebar's 15px scale independently of the 16px app. */
+[data-slot="sidebar-inner"]:has([data-thread-item]) {
+  zoom: 0.9375;
+}
+
+/* Compact desktop titlebar. Keep the native window buttons and sidebar toggle. */
+@media (min-width: 768px) {
+  [data-slot="sidebar"] :is([aria-label="T3 Code home"], [aria-label="Go back"], [aria-label="Go forward"]),
+  div:has(> a[aria-label="T3 Code home"])
+    > :is(a[aria-label="T3 Code home"], div:has([aria-label="Go back"])) {
+    display: none !important;
+  }
+  button[aria-label="Toggle main sidebar"] {
+    position: relative;
+    -webkit-app-region: no-drag;
+    color: var(--foreground) !important;
+  }
+  button[aria-label="Toggle main sidebar"] svg {
+    display: none !important;
+  }
+  button[aria-label="Toggle main sidebar"]::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    box-sizing: border-box;
+    display: block;
+    width: 16px;
+    height: 13px;
+    border: 1.4px solid currentColor;
+    border-radius: 3px;
+    background: linear-gradient(currentColor, currentColor) 3px center / 1.5px 8px no-repeat;
+  }
+}
+
+/* Desktop sidebar disclosure and bottom toolbar. */
+
+[data-slot="sidebar-inner"] [data-sidebar-row="shelf:settled"] {
+  background: color-mix(in srgb, var(--sidebar-foreground) 8%, var(--sidebar));
+  color: var(--sidebar-foreground);
+  padding-inline: 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  gap: 7px;
+  & > svg {
+    order: -1;
+    width: 14px;
+    height: 14px;
+    opacity: 0.8;
+  }
+  & > span:last-of-type {
+    font-size: 12px;
+    opacity: 0.76;
+  }
+  &:hover {
+    background: color-mix(in srgb, var(--sidebar-foreground) 13%, var(--sidebar));
+  }
+}
+[data-slot="sidebar-footer"] {
+  container: remix-footer / inline-size;
+  padding: 8px 12px max(16px, env(safe-area-inset-bottom)) !important;
+  & [data-slot="sidebar-menu"] {
+    border-top: 1px solid var(--sidebar-border);
+    padding: 9px 4px 0;
+    gap: 1px;
+    align-items: center;
+  }
+  & [data-slot="sidebar-menu"] > * {
+    margin-inline: 0 !important;
+  }
+  & [data-slot="sidebar-menu"] > [data-slot="sidebar-menu-item"]:first-child {
+    margin-inline-end: auto !important;
+  }
+  & [data-slot="sidebar-menu"] button {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    justify-content: center;
+  }
+  & [data-slot="sidebar-menu"] button > svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+@container remix-footer (min-width: 220px) {
+  [data-slot="sidebar-menu"] > [data-slot="sidebar-menu-item"]:first-child button[aria-label] {
+    width: max-content;
+    max-width: calc(100cqw - 138px);
+    padding-inline: 6px;
+    gap: 6px;
+    &::after {
+      content: attr(aria-label);
+      font-size: 12px;
+      font-weight: 450;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}
+
+/* Keep the separator outside the clickable thread rows, even during hover. */
+[data-slot="sidebar-inner"] ul:has(> li > [data-sidebar-row="shelf:settled"]) {
+  & > li:has(> [data-sidebar-row="shelf:settled"]) {
+    order: 3;
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    flex-shrink: 0;
+    background: var(--sidebar);
+    box-shadow: 0 0 0 4px var(--sidebar);
+    border-radius: 8px;
+    &:has(> [aria-expanded="true"]) > button > svg {
+      rotate: 180deg;
+    }
+  }
+  &:has(> li > [data-sidebar-row="shelf:settled"][aria-expanded="true"]):has(
+      > li[data-sidebar-section="settled"]
+    ) {
+    &::before {
+      content: "";
+      order: 1;
+      flex: 0 0 17px;
+      margin: auto 8px 0;
+      background: linear-gradient(var(--sidebar-border), var(--sidebar-border)) center / 100% 1px no-repeat;
+      pointer-events: none;
+    }
+    & > li:has(> [data-sidebar-row="shelf:settled"]) {
+      margin-top: 0;
+      & ~ li {
+        order: 2;
+      }
+    }
+  }
+}
+
+/* Continue the title-bar divider across the chat, inline details, and sidebar.
+   The sidebar container sits outside the compact thread list's zoom. */
+
+[data-slot="sidebar"][data-state="expanded"] [data-slot="sidebar-container"]::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  inset-inline: 0;
+  top: calc(var(--workspace-topbar-height) - 1px);
+  height: 1px;
+  background: var(--app-theme-sidebar-border);
+}
+.dark [data-slot="sidebar"][data-state="expanded"] [data-slot="sidebar-container"]::after {
+  background: #3f3f3f;
+}

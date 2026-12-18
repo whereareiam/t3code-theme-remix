@@ -1,0 +1,147 @@
+/* Center the shared message and input lane in the usable chat area.
+   The sidebar already reduces the canvas. Reserve only the inline details column. */
+[data-chat-column]:has([data-thread-details-panel="inline"])
+  [data-chat-canvas][style]:not([data-preview-panel-mode]),
+[data-chat-canvas]:has([data-thread-details-panel="inline"]):not([data-preview-panel-mode]) {
+  --chat-lane-inset-start: 0px !important;
+  --chat-lane-inset-end: calc(var(--thread-details-panel-width, 17.5rem) + 12px) !important;
+}
+
+[data-chat-header] {
+  box-shadow: inset 0 -1px 0 var(--app-theme-toolbar-border);
+}
+
+/* Follow T3's disclosure state on command groups. Leave individual calls alone. */
+:is([data-timeline-row-kind="work-live"], [data-timeline-row-kind="work-toggle"])
+  > div
+  > button[aria-expanded] {
+  position: relative;
+  padding-inline-end: 1.25rem;
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 6px;
+    bottom: calc(0.75rem - 3px);
+    width: 7px;
+    height: 7px;
+    border: solid var(--muted-foreground);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(-45deg);
+    pointer-events: none;
+  }
+  &[aria-expanded="true"]::after {
+    transform: translateY(-2px) rotate(45deg);
+  }
+  &:is(:hover, :focus-visible)::after {
+    border-color: var(--foreground);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &::after {
+      transition: transform 120ms ease-out;
+    }
+  }
+}
+[data-tool-group-scroll] [data-work-entry-id] > :first-child {
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+/* Compact subagent tree. The native disclosure owns expansion and statuses. */
+[data-subagent-group] > button[aria-expanded] {
+  gap: 0.55rem;
+  padding: 0.3rem 0.25rem;
+  min-height: 1.875rem;
+  & > span:first-child > :not(:first-child) {
+    display: none;
+  }
+  & > span:first-child > :first-child {
+    margin: 0;
+    width: 1.125rem;
+    height: 1.125rem;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  & > span:nth-child(2) {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-width: 0;
+    & > :first-child {
+      flex: none;
+    }
+    & > :nth-child(2) {
+      font-size: 0.75rem;
+    }
+  }
+  & > span:nth-child(3) {
+    font-variant-numeric: tabular-nums;
+  }
+}
+/* A single delegation has no group or panel. Draw one rail per tree. */
+[data-subagent-group] [data-slot="collapsible-panel"] > div:has([data-v2-item-type="subagent"]),
+[data-thread-relationships-panel] ul:has(> li),
+[data-v2-item-type="subagent"]:not([data-subagent-group] *) {
+  border: 0;
+  border-inline-start: 1px solid color-mix(in srgb, var(--foreground) 18%, transparent);
+  margin-inline-start: 0.75rem;
+  border-radius: 0;
+  &:not([data-v2-item-type="subagent"]) {
+    background: transparent;
+    padding: 0 0 0 0.5rem;
+    min-width: 0;
+  }
+}
+[data-v2-item-type="subagent"] {
+  min-height: 1.7rem;
+  padding: 0.2rem 0.3rem;
+  gap: 0.55rem;
+  &:not([data-subagent-group] *) {
+    width: calc(100% - 0.75rem);
+    padding-inline-start: 0.8rem;
+  }
+  & > span[aria-hidden="true"]:first-child {
+    width: 1.125rem;
+    height: 1.125rem;
+    box-shadow: none;
+    border: 0;
+    background: transparent;
+  }
+  & > span:nth-child(2) {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    container-type: inline-size;
+    & > span:first-child {
+      flex: 1;
+      min-width: 0;
+      & > span:nth-child(2) {
+        max-width: 42%;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+    }
+    & > span:last-child {
+      flex: none;
+      font-size: 0.75rem;
+      line-height: 1rem;
+    }
+    /* T3 wraps progress and results in an element, plain statuses are text. */
+    & > span:last-child:has(> *) {
+      max-width: 38%;
+      min-width: 0;
+      overflow: hidden;
+    }
+    @container (width < 23rem) {
+      & > span:first-child:has(> span:nth-child(2)) {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        & > span:nth-child(2) {
+          max-width: 100%;
+        }
+      }
+    }
+  }
+}
