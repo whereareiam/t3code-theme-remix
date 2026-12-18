@@ -2,22 +2,20 @@ import { chromium } from "playwright-core";
 import { mkdir, writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { withWorkspace, visited, unread } from "./workspace.js";
-import { agents, ongoing, prompt } from "./provider.js";
+import { agents, ongoing, prompt, questionPrompt } from "./provider.js";
 
+async function findSetting(page, name) {
+  const search = page.locator('input[aria-label="Search settings"]');
+
+  await search.fill(name);
+  await page.getByRole("navigation", { name: "Settings sections" }).getByText(name, { exact: true }).click();
+}
 async function configure(page) {
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  const search = page.locator('input[aria-label="Search settings"]');
-  async function find(name) {
-    await search.fill(name);
-    await page
-      .getByRole("navigation", { name: "Settings sections" })
-      .getByText(name, { exact: true })
-      .click();
-  }
-  await find("Boring sidebar (group by project)");
+  await findSetting(page, "Boring sidebar (group by project)");
   const toggle = page.getByRole("switch", { name: "Boring sidebar (group by project)" });
   await toggle.check();
-  await find("Thread details");
+  await findSetting(page, "Thread details");
   await page.locator('button[aria-label^="Thread details:"]').click();
   for (const [name, on] of Object.entries({
     "Open in editor": false,
@@ -31,6 +29,124 @@ async function configure(page) {
   }
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Close", exact: true }).click();
+}
+
+async function checkQuestionComposer(page, sidebar) {
+  await sidebar.getByRole("button", { name: "New thread in Echo", exact: true }).click();
+  const input = page.locator(".composer-tiptap[contenteditable=true]");
+  await input.fill(questionPrompt);
+  await input.press("Enter");
+  const drawer = page.locator("[data-chat-composer-top-drawer]");
+  await drawer.getByText("FLAC", { exact: true }).waitFor();
+  const panel = page.locator("[data-chat-composer-main-surface]");
+  const submit = panel.getByRole("button", { name: "Submit", exact: true });
+  await submit.waitFor();
+  for (const colorScheme of ["dark", "light"]) {
+    await page.emulateMedia({ colorScheme });
+    await page.locator(colorScheme === "dark" ? "html.dark" : "html:not(.dark)").waitFor();
+    assert(
+      await panel.evaluate((element) => {
+        const style = getComputedStyle(element);
+        const outline = getComputedStyle(element, "::after");
+        return style.backgroundColor !== "rgba(0, 0, 0, 0)" && outline.display !== "none";
+      }),
+      "The question editor must retain T3’s panel background and outline",
+    );
+  }
+  await input.fill("Keep the original format");
+  await page
+    .locator("[data-chat-composer-main-surface] button:enabled")
+    .filter({ hasText: "Submit" })
+    .waitFor();
+}
+
+async function checkGroupedThreads(page, sidebar) {
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  await button("Settings").click();
+  for (const [name, enabled] of [
+    ["Thread groups", true],
+    ["Boring sidebar (group by project)", false],
+  ]) {
+    await findSetting(page, name);
+    await page.getByRole("switch", { name, exact: true }).setChecked(enabled);
+  }
+  async function hideField(key) {
+    await findSetting(page, "Sidebar thread rows");
+    await button("Customize").click();
+    const hidden = page.locator('[data-layout-line="hidden"]');
+    const field = `[data-layout-key="${key}"]`;
+    await page.locator(field).dragTo(hidden, { targetPosition: { x: 90, y: 16 }, steps: 20 });
+    await hidden.locator(field).waitFor();
+    await button("Done").click();
+    await hidden.waitFor({ state: "detached" });
+    await button("Close").click();
+  }
+  // With the environment hidden, only the provider badge remains.
+  await hideField("environment");
+
+  const rows = sidebar.locator("[data-sidebar-row]");
+  const first = rows.filter({ hasText: "Playlist shortcuts" });
+  const second = rows.filter({ hasText: "Audio export presets" });
+  for (const row of [first, second]) await row.click({ modifiers: ["ControlOrMeta"] });
+  await first.click({ button: "right" });
+  await page.getByRole("menuitem", { name: /Add to group/ }).click();
+  await page.getByPlaceholder("Group name").fill("Audio refinements");
+  await button("Create group").click();
+  const grouped = sidebar.getByTestId("sidebar-row-outline");
+  async function checkRows() {
+    await grouped.nth(1).waitFor();
+    for (const row of await grouped.all()) {
+      await row.hover();
+      const bounds = await row.boundingBox();
+      assert(bounds.height <= 36, "Grouped threads should fit one line with at most one badge");
+      await row.getByRole("button", { name: "Snooze thread" }).click({ trial: true });
+    }
+  }
+  await checkRows();
+  await button("Settings").click();
+  await hideField("agents");
+  await checkRows();
+}
+
+// Exercise T3's actual notice without putting the host under load.
+async function checkMachineNotice(page) {
+  await page.routeWebSocket("ws://127.0.0.1:*/**", (socket) => {
+    const server = socket.connectToServer();
+    server.onMessage((data) => {
+      if (typeof data !== "string" || !data.includes('"hostPressureUpdated"')) {
+        socket.send(data);
+        return;
+      }
+      const chunk = JSON.parse(data);
+      for (const event of chunk.values) {
+        if (event.type === "hostPressureUpdated") event.payload.disk = "severe";
+      }
+      socket.send(JSON.stringify(chunk));
+    });
+  });
+  await page.reload();
+  const notice = page.locator("[data-slot=sidebar-footer] [data-host-pressure]");
+  await notice.waitFor();
+  const dismiss = page.getByRole("button", { name: "Dismiss notice", exact: true });
+  for (const colorScheme of ["dark", "light"]) {
+    await page.emulateMedia({ colorScheme });
+    await notice.hover();
+    await dismiss.click({ trial: true });
+    const label = notice.locator(":scope > span");
+    assert(
+      await label.evaluate((e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight),
+      "Machine warning is clipped",
+    );
+    const settled = await page.locator('[data-sidebar-row="shelf:settled"]').boundingBox();
+    const warning = await notice.boundingBox();
+    const menu = await page.locator("[data-slot=sidebar-footer] [data-slot=sidebar-menu]").boundingBox();
+    const above = warning.y - (settled.y + settled.height);
+    const below = menu.y - (warning.y + warning.height);
+    assert(above > 0 && Math.abs(above - below) <= 1, "Keep even spacing around the machine notice");
+    const text = await label.boundingBox();
+    const close = await dismiss.boundingBox();
+    assert(text.x + text.width <= close.x, "Machine warning overlaps dismiss button");
+  }
 }
 
 async function render(url) {
@@ -72,6 +188,11 @@ async function render(url) {
     await page.getByText("88%", { exact: true }).first().waitFor();
     await page.getByText("Ran 6 commands", { exact: true }).waitFor();
     await page.getByText("Ran 3 commands", { exact: true }).waitFor();
+    assert.equal(
+      await page.locator("[data-chat-composer-surface]").evaluate((e) => getComputedStyle(e).display),
+      "grid",
+      "Ordinary chat should have the compact composer",
+    );
     const shots = {};
     for (const colorScheme of ["dark", "light"]) {
       await page.emulateMedia({ colorScheme });
@@ -103,6 +224,9 @@ async function render(url) {
       shots[colorScheme] = png;
     }
     assert(!shots.dark.equals(shots.light));
+    await checkQuestionComposer(page, sidebar);
+    await checkGroupedThreads(page, sidebar);
+    await checkMachineNotice(page);
     return shots;
   } finally {
     await browser.close();

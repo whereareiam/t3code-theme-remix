@@ -5,48 +5,7 @@
     --remix-edge: color-mix(in srgb, var(--foreground) 12%, transparent);
   }
   @container composer-surface (min-width: 28rem) {
-    /* Use the same input frame in ordinary chats and attached prompts. */
-    [data-slot="composer-host"]:has(
-      [data-chat-composer-surface][data-chat-composer-mobile-collapsed="false"] .composer-tiptap
-    ),
-    [data-chat-composer-main-surface]:has(
-      [data-chat-composer-surface][data-chat-composer-mobile-collapsed="false"] .composer-tiptap
-    ) {
-      background: transparent !important;
-      box-shadow: none !important;
-      backdrop-filter: none !important;
-      &::before,
-      &::after {
-        display: none !important;
-      }
-    }
-  }
-  [data-slot="composer-shell"]:has(.composer-tiptap) {
-    box-shadow: none !important;
-    &::before {
-      display: none !important;
-    }
-    & [data-slot="composer-banner-attachment"] {
-      width: 100% !important;
-      margin-block-end: 0 !important;
-    }
-    & [data-composer-banner-surface="attached"] {
-      --chat-composer-attachment-overlap: 0px !important;
-      margin-block-end: 8px;
-      &::before {
-        border-radius: 14px !important;
-        border-top-width: 1px !important;
-        mask-image: none !important;
-        background-image: linear-gradient(
-          var(--chat-composer-attached-tint),
-          var(--chat-composer-attached-tint)
-        ) !important;
-        box-shadow: none !important;
-      }
-    }
-  }
-  @container composer-surface (min-width: 28rem) {
-    /* The editor and the actions share a row. Each control group owns its width. */
+    /* Only remove T3’s frame when the compact grid can draw its replacement. */
     [data-slot="composer-shell"]:has(
         [data-chat-composer-mobile-collapsed="false"] > [data-chat-composer-footer]
       ):has(.composer-tiptap):not(
@@ -56,6 +15,38 @@
           [data-chat-composer-validation]:not(:empty)
         )
       ) {
+      box-shadow: none !important;
+      &::before {
+        display: none !important;
+      }
+      & [data-slot="composer-banner-attachment"] {
+        width: 100% !important;
+        margin-block-end: 0 !important;
+      }
+      & [data-composer-banner-surface="attached"] {
+        --chat-composer-attachment-overlap: 0px !important;
+        margin-block-end: 8px;
+        &::before {
+          border-radius: 14px !important;
+          border-top-width: 1px !important;
+          mask-image: none !important;
+          background-image: linear-gradient(
+            var(--chat-composer-attached-tint),
+            var(--chat-composer-attached-tint)
+          ) !important;
+          box-shadow: none !important;
+        }
+      }
+      & [data-slot="composer-host"],
+      & [data-chat-composer-main-surface] {
+        background: transparent !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        &::before,
+        &::after {
+          display: none !important;
+        }
+      }
       & [data-chat-composer-surface] {
         position: relative;
         display: grid;

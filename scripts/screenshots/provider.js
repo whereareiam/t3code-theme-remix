@@ -8,6 +8,7 @@ import { pathToFileURL } from "node:url";
 export const model = "gpt-6.3-astra";
 export const prompt =
   "Let me scrub through a track by dragging on the waveform. If I start with the player paused, keep it paused when I let go.";
+export const questionPrompt = "Choose an audio export format";
 export const ongoing = "Check audio latency";
 export const agents = ["Review seek behavior", "Test keyboard controls"];
 const version = "0.170.0";
@@ -172,6 +173,29 @@ async function serve() {
         reply({ turn });
         notify("turn/started", { turn });
         if (text.includes(ongoing)) break;
+        if (text.includes(questionPrompt)) {
+          send({
+            id: randomUUID(),
+            method: "item/tool/requestUserInput",
+            params: {
+              threadId,
+              turnId: turn.id,
+              itemId: randomUUID(),
+              isBlocking: true,
+              questions: [
+                {
+                  id: "format",
+                  header: "Question",
+                  question: "Which format should I use for the exported track?",
+                  isOther: true,
+                  isSecret: false,
+                  options: ["FLAC", "WAV", "MP3"].map((label) => ({ label, description: "" })),
+                },
+              ],
+            },
+          });
+          break;
+        }
         const items = text.includes(prompt)
           ? conversation(threads.get(threadId))
           : [message("Done.", "final_answer")];

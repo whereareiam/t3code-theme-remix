@@ -1,11 +1,12 @@
 ---
-version: 0.0.1
+version: 0.0.2
 ---
 
-# Remix 0.0.1
+# Remix 0.0.2
 
-Remix brings compact session indicators, a single composer toolbar and an inline Thread Details panel to T3 Code.
-Expand a command group to inspect its calls or follow individual agents in the conversation.
+Grouped threads now fit on one line when they have at most one badge. Machine warnings wrap without covering the dismiss button and sit evenly between Settled and the footer.
+
+When an agent asks a question, the answer field keeps its background and outline.
 
 Download `remix.json` below and follow the [installation guide](https://github.com/whereareiam/t3code-theme-remix#install).
 
