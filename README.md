@@ -2,6 +2,13 @@
 
 Remix brings layout ideas from several coding agent apps to [T3 Code](https://github.com/pingdotgg/t3code). It keeps the conversation centered between the open panels and puts the machine, permissions and model on one line below the editor.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/screenshots/dark.png">
+  <img alt="Remix in T3 Code with project folders, right-aligned session indicators, expanded subagents and Thread Details" src=".github/assets/screenshots/light.png">
+</picture>
+
+_Captured in T3 Code Beta 0.1.16 with fictional projects, messages and agent activity._
+
 - **Sidebar** — blue dots mark completed work, yellow dots request your attention, and a ring shows work in progress. Settled threads open above the disclosure.
 - **Conversation** — chevrons identify expandable command groups. A thin guide connects subagents, with their status and elapsed time alongside each title.
 - **Thread Details** — a divider separates the panel from the conversation. The panel shares the chat background.

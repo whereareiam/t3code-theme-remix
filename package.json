@@ -5,10 +5,12 @@
   "type": "module",
   "scripts": {
     "build": "bun scripts/build.js",
+    "screenshots": "bun run build && node scripts/screenshots/capture.js",
     "format": "prettier --write .",
     "check": "prettier --check . && bun test && bun run build"
   },
   "devDependencies": {
+    "playwright-core": "^1.66.1",
     "postcss": "^8.5.35",
     "postcss-import": "^17.0.1",
     "prettier": "^3.10.3"
