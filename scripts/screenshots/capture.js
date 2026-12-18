@@ -1,7 +1,7 @@
 import { chromium } from "playwright-core";
 import { mkdir, writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
-import { withWorkspace, visited, unread } from "./workspace.js";
+import { withWorkspace, visited, unread, threadTitle, pullRequestTitle, loadReview } from "./workspace.js";
 import { agents, ongoing, prompt, questionPrompt } from "./provider.js";
 
 async function findSetting(page, name) {
@@ -16,11 +16,13 @@ async function configure(page) {
   const toggle = page.getByRole("switch", { name: "Boring sidebar (group by project)" });
   await toggle.check();
   await configureDetails(page, {
+    "Environment and worktree": false,
+    "Project scripts": false,
     "Open in editor": false,
-    "Branch and pull request": false,
+    "Branch and pull request": true,
     "Usage limits": true,
     "Context window": true,
-    Lineage: false,
+    Lineage: true,
   });
 }
 
@@ -35,10 +37,17 @@ async function configureDetails(page, sections) {
   await page.getByRole("button", { name: "Close", exact: true }).click();
 }
 
-async function checkLineage(page) {
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await configureDetails(page, { Lineage: true });
+async function showLineage(page) {
   const panel = page.locator("[data-thread-relationships-panel]");
+  const previous = panel.getByRole("button", { name: /Previous agents/ });
+  await previous.waitFor();
+  if ((await previous.getAttribute("aria-expanded")) === "false") await previous.click();
+  for (const name of agents) await panel.getByText(name, { exact: true }).waitFor();
+  return panel;
+}
+
+async function checkLineage(page) {
+  const panel = await showLineage(page);
   const rows = panel.locator("ul > li");
   await rows.nth(1).waitFor();
   await page.getByRole("button", { name: "Fork from this response" }).click();
@@ -47,6 +56,7 @@ async function checkLineage(page) {
   const parent = source.getByRole("button").first();
   await parent.locator(":scope > span:first-child > svg").waitFor();
   await parent.click();
+  await showLineage(page);
   await rows.nth(2).waitFor();
   await page.mouse.move(0, 0);
   for (const row of await rows.all()) {
@@ -70,77 +80,46 @@ async function checkLineage(page) {
   assert((await status.boundingBox()).width > 1, "Reveal the fork status on hover");
 }
 
-// The offline workspace has no forge. Exercise T3's PR markup against its live styles.
-async function checkPullRequestStyles(page) {
-  const fixture = await page.evaluateHandle(() => {
-    const root = document.createElement("div");
-    root.style.cssText =
-      "position:fixed;inset:50px auto auto 50px;z-index:9999;width:540px;background:var(--background)";
-    root.innerHTML = `
-      <div data-thread-details-panel="inline" style="width:260px"><section><div class="flex flex-col">
-        <div class="pb-1.5">
-          <button class="inline-flex w-full items-start min-h-8 rounded-lg px-2.5 pt-1.5 pb-0 hover:!bg-black/[0.035] dark:hover:!bg-white/[0.08] focus-visible:ring-2 text-foreground/80">
-            <svg class="size-4 shrink-0 mt-px text-success-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="5" r="3"/><circle cx="19" cy="18" r="3"/><path d="M5 8v13M19 15v-4a5 5 0 0 0-5-5h-3m3-3-3 3 3 3"/></svg>
-            <span class="min-w-0 flex-1 text-left line-clamp-2 whitespace-normal leading-4.5">Organizations: Fixed missing repository shortcuts in the organization settings</span>
-          </button>
-          <div class="flex h-5 min-w-0 items-center gap-0.5 ps-9 pe-2.5 text-xs text-muted-foreground">
-            <span>#341</span><span class="flex-1"></span><button class="h-5 px-1.5 rounded-md bg-black/[0.035] dark:bg-white/[0.08] text-foreground/80">Merge</button>
-          </div>
-        </div>
-      </div></section></div>
-      <div class="@container/pr-header">
-        <span class="inline-flex shrink-0">
-          <button data-slot="button" class="inline-flex items-center bg-primary border border-primary text-primary-foreground shadow-xs text-xs h-6 px-2 focus-visible:ring-2">
-            <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="5" r="3"/><circle cx="19" cy="19" r="3"/><path d="M5 8v13M5 8c0 6 5 11 11 11"/></svg>
-            <span data-slot="animated-width" class="@max-[30rem]/pr-header:hidden">Rebase and merge</span>
-          </button>
-        </span>
-      </div>`;
-    return document.body.appendChild(root);
-  });
-  try {
-    const title = await fixture.$("button");
-    const merge = await fixture.$('[data-slot="button"]');
-    for (const colorScheme of ["dark", "light"]) {
-      await page.emulateMedia({ colorScheme });
-      await page.locator(colorScheme === "dark" ? "html.dark" : "html:not(.dark)").waitFor();
-      await merge.evaluate((button) => button.blur());
-      await title.hover();
-      const state = await title.evaluate((button) => {
-        const label = button.querySelector("span");
-        return {
-          lines: label.offsetHeight / parseFloat(getComputedStyle(label).lineHeight),
-          row: getComputedStyle(button.parentElement).backgroundColor,
-          title: getComputedStyle(button).backgroundColor,
-        };
-      });
-      assert.equal(state.lines, 3);
-      assert.notEqual(state.row, "rgba(0, 0, 0, 0)");
-      assert.equal(state.title, "rgba(0, 0, 0, 0)", "Avoid nested hover backgrounds");
-      const action = await fixture.$("section button:last-child");
-      await action.hover();
-      assert.equal(
-        await title.evaluate((button) => getComputedStyle(button.parentElement).backgroundColor),
-        state.row,
-      );
-      const background = () => merge.evaluate((button) => getComputedStyle(button).backgroundColor);
-      assert.equal(await background(), colorScheme === "dark" ? "rgb(44, 44, 44)" : "rgb(244, 244, 245)");
-      await merge.hover();
-      assert.equal(await background(), colorScheme === "dark" ? "rgb(56, 56, 56)" : "rgb(228, 228, 231)");
-      await title.focus();
-      await page.keyboard.press("Tab");
-      await page.keyboard.press("Tab");
-      assert(
-        await merge.evaluate(
-          (el) => el.matches(":focus-visible") && getComputedStyle(el).boxShadow !== "none",
-        ),
-        "Keep keyboard focus visible on the merge action",
-      );
-    }
-  } finally {
-    await fixture.evaluate((root) => root.remove());
-    await fixture.dispose();
+async function captureReview(page, shots) {
+  const header = page.locator('[class~="@container/pr-header"]');
+  const merge = header.getByRole("button", { name: "Rebase and merge", exact: true });
+  await merge.waitFor();
+  const edge = await header.boundingBox();
+  await page.mouse.move(edge.x, edge.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(edge.x - 72, edge.y + 40, { steps: 10 });
+  await page.mouse.up();
+  const title = header.getByRole("heading", { name: pullRequestTitle, exact: true });
+  assert(await title.evaluate((el) => el.scrollWidth <= el.clientWidth), "Open PR title is clipped");
+  await header.getByText("All checks passed", { exact: true }).waitFor();
+  await page.mouse.move(0, 0);
+  for (const colorScheme of ["dark", "light"]) {
+    await appearance(page, colorScheme);
+    const background = () => merge.evaluate((el) => getComputedStyle(el).backgroundColor);
+    assert.equal(await background(), colorScheme === "dark" ? "rgb(44, 44, 44)" : "rgb(244, 244, 245)");
+    await merge.locator('[data-slot="animated-width"]').waitFor();
+    shots["pull-request-" + colorScheme] = await header.screenshot({ animations: "disabled", caret: "hide" });
+    await merge.hover();
+    assert.equal(await background(), colorScheme === "dark" ? "rgb(56, 56, 56)" : "rgb(228, 228, 231)");
+    await merge.focus();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    assert(
+      await merge.evaluate((el) => el.matches(":focus-visible") && getComputedStyle(el).boxShadow !== "none"),
+      "Keep keyboard focus visible on the merge action",
+    );
+    await merge.blur();
+    await page.mouse.move(0, 0);
   }
+  await page.getByRole("button", { name: "Close #341", exact: true }).click();
+  await header.waitFor({ state: "hidden" });
+}
+
+async function appearance(page, colorScheme) {
+  await page.emulateMedia({ colorScheme });
+  await page
+    .locator('html[data-theme-id="remix"]' + (colorScheme === "dark" ? ".dark" : ":not(.dark)"))
+    .waitFor();
 }
 
 async function checkQuestionComposer(page, sidebar) {
@@ -377,17 +356,22 @@ async function render(url) {
     await input.fill(prompt);
     await input.press("Enter");
     await page.getByText("18 tests passed", { exact: true }).waitFor();
+    await sidebar.getByText(prompt.slice(0, 20)).dblclick();
+    const title = page.getByLabel("Thread title", { exact: true });
+    await title.fill(threadTitle);
+    await title.press("Enter");
+    await sidebar.getByText(threadTitle, { exact: true }).waitFor();
+    await loadReview(page);
+    const details = page.locator("[data-thread-details-panel]");
+    const review = details.getByText(pullRequestTitle, { exact: true });
+    await review.waitFor();
+    await showLineage(page);
     await page.getByRole("button", { name: /^Worked for/ }).click();
     await page.getByRole("button", { name: "2 subagents", exact: true }).click();
     for (const name of agents)
       await page.locator('[data-v2-item-type="subagent"]').getByText(name, { exact: true }).waitFor();
-    await sidebar.getByText(prompt.slice(0, 20)).dblclick();
-    const title = page.getByLabel("Thread title", { exact: true });
-    await title.fill("Waveform scrubbing");
-    await title.press("Enter");
-    await sidebar.getByText("Waveform scrubbing", { exact: true }).waitFor();
+
     await page.locator("[data-chat-header]").click();
-    await page.locator("[data-thread-details-panel]").getByText("Studio Mac", { exact: true }).waitFor();
     await page.getByText("88%", { exact: true }).first().waitFor();
     await page.getByText("Ran 6 commands", { exact: true }).waitFor();
     await page.getByText("Ran 3 commands", { exact: true }).waitFor();
@@ -404,10 +388,7 @@ async function render(url) {
     await page.mouse.move(0, 0);
     const shots = {};
     for (const colorScheme of ["dark", "light"]) {
-      await page.emulateMedia({ colorScheme });
-      await page
-        .locator('html[data-theme-id="remix"]' + (colorScheme === "dark" ? ".dark" : ":not(.dark)"))
-        .waitFor();
+      await appearance(page, colorScheme);
       for (const name of [ongoing, ...unread]) {
         const row = sidebar.locator("[data-sidebar-row]").filter({ hasText: name });
         const expected = name === ongoing ? "Working" : "Done";
@@ -427,6 +408,32 @@ async function render(url) {
             .map((animation) => animation.finished),
         );
       });
+      const row = review.locator("../..");
+      const action = row.getByRole("button", { name: "Merge", exact: true });
+      await review.hover();
+      const state = await review.evaluate((label) => ({
+        lines: label.offsetHeight / parseFloat(getComputedStyle(label).lineHeight),
+        row: getComputedStyle(label.parentElement.parentElement).backgroundColor,
+        title: getComputedStyle(label.parentElement).backgroundColor,
+      }));
+      assert.equal(state.lines, 3);
+      assert.notEqual(state.row, "rgba(0, 0, 0, 0)");
+      assert.equal(state.title, "rgba(0, 0, 0, 0)", "Avoid nested hover backgrounds");
+      await action.hover();
+      assert.equal(await row.evaluate((el) => getComputedStyle(el).backgroundColor), state.row);
+      await row.hover({ position: { x: 4, y: 4 } });
+      assert.equal(await row.evaluate((el) => getComputedStyle(el).backgroundColor), state.row);
+      const markers = details.locator("[data-thread-relationships-panel] li .bg-success.rounded-full");
+      assert.equal(await markers.count(), agents.length, "Show both completed agents in Lineage");
+      for (const element of [review, action, ...(await markers.all())]) {
+        assert(
+          await element.evaluate((el) => {
+            const box = el.getBoundingClientRect();
+            return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+          }),
+          "The PR and Lineage must be visible and unobscured in the screenshot",
+        );
+      }
       const png = await page.screenshot({ animations: "disabled", caret: "hide" });
       assert.equal(png.readUInt32BE(16), 2800);
       assert.equal(png.readUInt32BE(20), 1820);
@@ -434,8 +441,9 @@ async function render(url) {
     }
     assert(!shots.dark.equals(shots.light));
     await settled.click();
+    await review.click();
+    await captureReview(page, shots);
     await checkLineage(page);
-    await checkPullRequestStyles(page);
     await checkQuestionComposer(page, sidebar);
     await checkGroupedThreads(page, sidebar);
     await checkSettledPosition(page, sidebar);

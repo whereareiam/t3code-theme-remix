@@ -4,14 +4,21 @@ Remix brings layout ideas from several coding agent apps to [T3 Code](https://gi
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/screenshots/dark.png">
-  <img alt="Remix in T3 Code with project folders, the Settled list open, expanded subagents and Thread Details" src=".github/assets/screenshots/light.png">
+  <img alt="Remix in T3 Code with Settled open, expanded subagents, a highlighted pull request and compact Lineage in Thread Details" src=".github/assets/screenshots/light.png">
 </picture>
 
-_Captured in T3 Code Beta 0.1.16 with fictional projects, messages and agent activity._
+_Captured in T3 Code Beta 0.1.16 with fictional projects, messages, pull requests and agent activity._
 
 - **Sidebar** — blue dots mark completed work, yellow dots request your attention, and a ring shows work in progress. Settled threads open above the disclosure.
 - **Conversation** — chevrons identify expandable command groups. A thin guide connects subagents, with their status and elapsed time alongside each title.
 - **Thread Details** — pull request titles wrap to three lines. In Lineage, hover over a related session or focus it with the keyboard to see its status or elapsed time.
+
+Open the pull request from Thread Details to see its checks and merge action.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/screenshots/pull-request-dark.png">
+  <img width="611" alt="Open pull request with passing checks and the graphite Rebase and merge button" src=".github/assets/screenshots/pull-request-light.png">
+</picture>
 
 Remix is a theme for T3 Code desktop and web. It includes dark and light palettes and uses the app's built-in controls.
 
