@@ -20,12 +20,15 @@ export async function buildTheme() {
     }
   }
 
-  validateCss(result.css);
-  return { ...metadata, css: result.css };
+  const license = await readFile(resolve(import.meta.dir, "../LICENSE"), "utf8");
+  const css = `/*!\n${license.trim()}\n*/\n\n${result.css}`;
+  validateCss(css);
+  return { ...metadata, css };
 }
 
 export function validateCss(css) {
-  if (!css.trim() || css.length > 100_000) throw new Error("T3 Code expects 1–100,000 characters of CSS");
+  if (!css.replace(/\/\*[\s\S]*?\*\//g, "").trim() || css.length > 100_000)
+    throw new Error("T3 Code expects 1–100,000 characters of CSS");
   if (/@import\b|\b(?:-webkit-)?image-set\s*\(|\burl\s*\(/i.test(css)) {
     throw new Error("Remix must be self-contained. Remove imports and image references from the output.");
   }

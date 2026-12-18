@@ -21,6 +21,24 @@ The active theme should read `remix`. Run the same command with a newer file to 
 
 The command changes the theme for the desktop app on that machine and the web app served by that environment. If you connect to a remote server from a desktop app, install Remix on the desktop machine too.
 
+## Recommended settings
+
+Installing Remix leaves your T3 Code preferences unchanged. For a compact layout, open **Settings** and search for the options below. These names match T3 Code Beta 0.1.16.
+
+| Setting                                         | Recommended value | Effect                                                                 |
+| ----------------------------------------------- | ----------------- | ---------------------------------------------------------------------- |
+| Boring sidebar (group by project)               | On                | Keeps running threads in their project folders.                        |
+| Two-line folder rows                            | Off               | Keeps each thread on one line.                                         |
+| Working section                                 | Off               | Keeps active threads in the inbox if you switch off project folders.   |
+| Chat width                                      | Comfortable       | Limits the width of messages and the composer on large screens.        |
+| Tool calls in chat                              | Show all          | Lets you expand command groups and inspect successful calls.           |
+| Keep composer context visible in active threads | Off               | Frees up space below the editor after a thread starts.                 |
+| Interface font size                             | 16 px             | Keeps the main interface readable while Remix scales down the sidebar. |
+
+Under **Labs**, enable **Boring sidebar** to reveal **Two-line folder rows**. This layout already omits the Working section.
+
+For compact thread cards, open **Appearance** and arrange the top row from left to right with the title, a spacer, the pull request and the time. Set the title to truncate and hide the other details.
+
 ## Compatibility
 
 Tested with T3 Code Beta 0.1.16 on macOS. Some styles depend on the layout and English labels in that version. A T3 update or another language can affect the indicators and toolbar. On narrow windows the controls can collapse to icons.
@@ -38,3 +56,7 @@ t3 theme set ./dist/remix.json
 ```
 
 See [Contributing](CONTRIBUTING.md) to edit the styles, check a build or prepare a release.
+
+## License
+
+Remix is available under the [MIT License](LICENSE). The downloadable theme includes the license notice.

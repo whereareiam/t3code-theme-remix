@@ -22,9 +22,17 @@ test("packages a T3 Code v1 theme with both palettes", async () => {
   expect(css).toContain("[data-thread-details-card]");
 });
 
+test("includes the full MIT notice in the standalone download", async () => {
+  const license = await Bun.file(new URL("../../LICENSE", import.meta.url)).text();
+  const { css } = await buildTheme();
+  expect(license).toStartWith("MIT License");
+  expect(css).toStartWith(`/*!\n${license.trim()}\n*/`);
+});
+
 test("rejects oversized or empty stylesheets and unresolved resources", () => {
   for (const input of [
     " ",
+    "/*! license only */",
     "x".repeat(100001),
     '@import "a.css";',
     "image-set('x')",
