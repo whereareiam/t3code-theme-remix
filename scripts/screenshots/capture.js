@@ -13,10 +13,12 @@ async function findSetting(page, name) {
 async function configure(page) {
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await findSetting(page, "Boring sidebar (group by project)");
+  await page.getByRole("button", { name: "I understand", exact: true }).click();
   const toggle = page.getByRole("switch", { name: "Boring sidebar (group by project)" });
   await toggle.check();
   await configureDetails(page, {
-    "Environment and worktree": false,
+    Environment: false,
+    "Local checkout or worktree": false,
     "Project scripts": false,
     "Open in editor": false,
     "Branch and pull request": true,
@@ -24,6 +26,49 @@ async function configure(page) {
     "Context window": true,
     Lineage: true,
   });
+}
+
+async function checkSidebarAndNewThread(page, sidebar) {
+  const overlay = page.locator("[data-chat-composer-overlay]");
+  assert.equal(
+    await overlay.evaluate((el) => getComputedStyle(el, "::after").content),
+    "none",
+    "The centered composer must not paint over the header divider",
+  );
+  const row = sidebar.locator("[data-sidebar-row]").filter({ hasText: "Playlist shortcuts" });
+  await row.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Pin", exact: true }).click();
+  const pinned = sidebar
+    .locator('[data-sidebar-section="pinned"] [data-sidebar-row]')
+    .filter({ hasText: "Playlist shortcuts" });
+  await pinned.waitFor();
+  await pinned.hover();
+  const search = await sidebar
+    .locator('input[type="search"]')
+    .evaluate((el) => el.parentElement.parentElement.getBoundingClientRect().bottom);
+  const gap = (await pinned.boundingBox()).y - search;
+  assert(gap >= 0 && gap <= 6, `Pinned row gap is ${gap}px`);
+  await pinned.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Unpin", exact: true }).click();
+
+  // Exercise the native compact update trigger without starting an update.
+  const menu = sidebar.locator('[data-slot="sidebar-footer"] [data-slot="sidebar-menu"]');
+  const fits = await menu.evaluate((el) => {
+    const item = document.createElement("li");
+    item.dataset.sidebarUpdate = "";
+    item.className = "@container/sidebar-update ms-auto flex min-w-8 flex-1";
+    item.innerHTML =
+      '<div class="relative ml-auto flex h-8 w-8 @min-[5rem]/sidebar-update:w-full"><button class="absolute inset-0" aria-label="0 of 2 updates"></button><span class="hidden truncate @min-[5rem]/sidebar-update:block">0 of 2 updates</span></div>';
+    el.append(item);
+    const button = item.querySelector("button");
+    const fits =
+      el.scrollWidth <= el.clientWidth &&
+      button.offsetWidth === item.offsetWidth &&
+      item.querySelector("span").offsetWidth === 0;
+    item.remove();
+    return fits;
+  });
+  assert(fits, "The compact update control should fit without a truncated label");
 }
 
 async function configureDetails(page, sections) {
@@ -78,6 +123,29 @@ async function checkLineage(page) {
   assert.equal((await status.boundingBox()).width, 1, "Reserve space for the title");
   await fork.hover();
   assert((await status.boundingBox()).width > 1, "Reveal the fork status on hover");
+}
+
+async function checkUsageBars(details) {
+  const rows = details.locator('section:has([class~="group/limits"]) a[href="/usage"]');
+  assert.equal(await rows.count(), 2);
+  for (const row of await rows.all()) {
+    const layout = await row.evaluate((el) => {
+      const [track, label, value] = el.children;
+      const bar = track.getBoundingClientRect();
+      const fill = track.firstElementChild.getBoundingClientRect();
+      return {
+        height: el.offsetHeight,
+        thickness: bar.height,
+        inline:
+          label.getBoundingClientRect().right < bar.left && bar.right < value.getBoundingClientRect().left,
+        error: Math.abs(fill.width - (bar.width * parseFloat(value.textContent)) / 100),
+      };
+    });
+    assert.equal(layout.height, 24);
+    assert.equal(layout.thickness, 3);
+    assert(layout.inline, "Usage bars must sit between the label and the percentage");
+    assert(layout.error < 1, "The fill must match the displayed percentage");
+  }
 }
 
 async function checkPullRequest(page) {
@@ -308,25 +376,24 @@ async function checkMachineNotice(page) {
   await page.reload();
   const notice = page.locator("[data-slot=sidebar-footer] [data-host-pressure]");
   await notice.waitFor();
-  const dismiss = page.getByRole("button", { name: "Dismiss notice", exact: true });
+  const menu = page.locator('[data-slot="sidebar-footer"] [data-slot="sidebar-menu"]');
   for (const colorScheme of ["dark", "light"]) {
-    await page.emulateMedia({ colorScheme });
-    await notice.hover();
+    await appearance(page, colorScheme);
+    await notice.click();
+    const dismiss = page.getByRole("button", { name: "For 1 hour", exact: true });
     await dismiss.click({ trial: true });
-    const label = notice.locator(":scope > span");
     assert(
-      await label.evaluate((e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight),
-      "Machine warning is clipped",
+      await menu.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      "Machine notice overflows the footer",
     );
-    const settled = await page.locator('[data-sidebar-row="shelf:settled"]').boundingBox();
     const warning = await notice.boundingBox();
-    const menu = await page.locator("[data-slot=sidebar-footer] [data-slot=sidebar-menu]").boundingBox();
-    const above = warning.y - (settled.y + settled.height);
-    const below = menu.y - (warning.y + warning.height);
-    assert(above > 0 && Math.abs(above - below) <= 1, "Keep even spacing around the machine notice");
-    const text = await label.boundingBox();
-    const close = await dismiss.boundingBox();
-    assert(text.x + text.width <= close.x, "Machine warning overlaps dismiss button");
+    const bounds = await menu.boundingBox();
+    assert(
+      warning.x >= bounds.x && warning.x + warning.width <= bounds.x + bounds.width,
+      "Machine notice is clipped",
+    );
+    await page.keyboard.press("Escape");
+    await dismiss.waitFor({ state: "hidden" });
   }
 }
 
@@ -341,8 +408,10 @@ async function render(url) {
     });
     page.setDefaultTimeout(10000);
     await page.goto(url);
-    await configure(page);
     const sidebar = page.getByRole("navigation", { name: "Threads" });
+    await sidebar.getByText("New thread", { exact: true }).waitFor();
+    await checkSidebarAndNewThread(page, sidebar);
+    await configure(page);
     for (const title of visited) {
       await sidebar.getByText(title, { exact: true }).click();
       await sidebar
@@ -366,12 +435,14 @@ async function render(url) {
     await review.waitFor();
     await showLineage(page);
     await page.getByRole("button", { name: /^Worked for/ }).click();
-    await page.getByRole("button", { name: "2 subagents", exact: true }).click();
     for (const name of agents)
       await page.locator('[data-v2-item-type="subagent"]').getByText(name, { exact: true }).waitFor();
 
     await page.locator("[data-chat-header]").click();
-    await page.getByText("88%", { exact: true }).first().waitFor();
+    const usage = details.locator('[class~="group/limits"]');
+    await usage.waitFor();
+    if ((await usage.getAttribute("aria-expanded")) === "false") await usage.click();
+    await details.getByText("88%", { exact: true }).first().waitFor();
     await page.getByText("Ran 6 commands", { exact: true }).waitFor();
     await page.getByText("Ran 3 commands", { exact: true }).waitFor();
     assert.equal(
@@ -407,13 +478,18 @@ async function render(url) {
             .map((animation) => animation.finished),
         );
       });
-      const row = review.locator("../..");
+      const row = details
+        .locator("div.flex-wrap")
+        .filter({ has: page.getByRole("button", { name: /^Pull request #341/ }) })
+        .last();
+      await checkUsageBars(details);
       const action = row.getByRole("button", { name: "Merge", exact: true });
       await review.hover();
       const state = await review.evaluate((label) => ({
-        lines: label.offsetHeight / parseFloat(getComputedStyle(label).lineHeight),
-        row: getComputedStyle(label.parentElement.parentElement).backgroundColor,
-        title: getComputedStyle(label.parentElement).backgroundColor,
+        lines:
+          label.parentElement.offsetHeight / parseFloat(getComputedStyle(label.parentElement).lineHeight),
+        row: getComputedStyle(label.closest("div.flex-wrap")).backgroundColor,
+        title: getComputedStyle(label.closest("button")).backgroundColor,
       }));
       assert.equal(state.lines, 3);
       assert.notEqual(state.row, "rgba(0, 0, 0, 0)");

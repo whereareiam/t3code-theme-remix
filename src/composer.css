@@ -167,8 +167,9 @@
   --remix-edge: var(--app-theme-input) !important;
 }
 
-/* Mask the scrolling conversation under the entire dock, including its footer. */
-[data-chat-composer-overlay]:has([data-chat-composer-form])::after {
+/* Only the bottom dock covers a scrolling conversation. The centered new-thread
+   overlay fills the canvas, so a fade there would cover the toolbar divider. */
+[data-chat-composer-overlay].bottom-0:has([data-chat-composer-form])::after {
   content: "";
   position: absolute;
   pointer-events: none;

@@ -4,12 +4,12 @@ version: 0.0.3
 
 # Remix 0.0.3
 
-Settled stays in place and fully visible as you open, scroll and close the list. Its arrow, divider and rows now move together.
+Settled stays in place when you open or scroll the list. Pinned threads sit closer to Search, and a compact update control keeps the sidebar footer readable.
 
-Thread Details gives more space to pull request titles and related sessions. Lineage uses compact status indicators for siblings and keeps the source conversation’s merge action separate.
+Thread Details now shows usage limits as thin bars beside each percentage. Pull request titles wrap to three lines, and compact Lineage indicators leave more room for session names.
 
 Download `remix.json` below and follow the [installation guide](https://github.com/whereareiam/t3code-theme-remix#install).
 
 # Compatibility
 
-Verified with T3 Code Beta 0.1.16 on macOS. Includes dark and light palettes. Some controls depend on English labels.
+Verified with T3 Code Beta 0.1.17 on macOS. Includes dark and light palettes. Some controls depend on English labels.

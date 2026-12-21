@@ -136,6 +136,12 @@
   }
 }
 
+/* Pinned threads start immediately below Search and already have row padding. */
+[data-slot="sidebar-inner"]:has([data-thread-item][data-sidebar-section="pinned"])
+  [data-slot="sidebar-group"]:has(input[type="search"]) {
+  padding-block-end: 2px;
+}
+
 /* Desktop sidebar disclosure and bottom toolbar. */
 
 [data-slot="sidebar-inner"] [data-sidebar-row="shelf:settled"] {
@@ -174,16 +180,29 @@
   & [data-slot="sidebar-menu"] > [data-slot="sidebar-menu-item"]:first-child {
     margin-inline-end: auto !important;
   }
-  & [data-slot="sidebar-menu"] button {
+  & [data-slot="sidebar-menu"] > :not([data-sidebar-update]) button {
     width: 30px;
     height: 30px;
     flex-shrink: 0;
     justify-content: center;
   }
-  & [data-slot="sidebar-menu"] button > svg {
+  & [data-slot="sidebar-menu"] > :not([data-sidebar-update]) button > svg {
     width: 16px;
     height: 16px;
   }
+}
+/* Use T3's compact update control until there is room for the entire progress
+   label. Leave the progress trigger and the separate retry action at native size. */
+@container remix-footer (max-width: 360px) {
+  [data-sidebar-update][class~="@container/sidebar-update"] {
+    flex: 0 0 2rem;
+  }
+}
+[data-slot="sidebar-footer"] [class~="group/provider-update"] {
+  margin-inline: 0;
+  margin-block-end: 0.25rem;
+  min-height: 2rem;
+  font-size: 0.8125rem;
 }
 /* The list's bottom inset scrolls away when Settled sticks. Keep it on the
    fixed footer instead, unless a machine notice already separates the rows. */
@@ -195,7 +214,7 @@
   & [data-slot="sidebar-group"]:has([data-sidebar-row="shelf:settled"]) {
     padding-block-end: 0;
   }
-  & [data-slot="sidebar-footer"]:not(:has([data-host-pressure])) {
+  & [data-slot="sidebar-footer"]:not(:has([data-host-pressure], [data-provider-update-main])) {
     padding-block-start: calc(8px + var(--sidebar-content-inset)) !important;
   }
 }

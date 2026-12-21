@@ -56,6 +56,52 @@
   border-color: #252525 !important;
 }
 
+/* Keep T3's live fill width and pace marker inside the middle column. */
+[data-thread-details-panel]
+  section:has([class~="group/limits"])
+  [data-slot="collapsible-panel"]
+  a[href="/usage"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(36px, 1fr) 36px;
+  gap: 8px;
+  flex-basis: 100%;
+  min-height: 24px;
+  padding: 2px 0;
+  font-size: 12px;
+  line-height: 16px;
+  border-radius: 4px;
+
+  & > span:first-child {
+    position: relative;
+    grid-area: 1 / 2;
+    inset: auto;
+    height: 3px;
+    border-radius: 4px;
+    background-color: color-mix(in srgb, var(--foreground) 15%, transparent);
+
+    & > span:first-child {
+      border-radius: inherit;
+      background-color: color-mix(in srgb, var(--foreground) 72%, transparent);
+      &[class~="bg-warning/15"] {
+        background-color: var(--warning);
+      }
+      &[class~="bg-error/15"] {
+        background-color: var(--destructive);
+      }
+    }
+    & > span.w-px {
+      border-block-width: 1.5px;
+    }
+  }
+  & > span:nth-child(2) {
+    grid-area: 1 / 1;
+    color: var(--muted-foreground);
+  }
+  & > span:last-child {
+    justify-self: end;
+  }
+}
+
 /* The current PR and each additional PR have separate title and action buttons.
    Highlight their shared row without moving the individual focus targets. */
 [data-thread-details-panel] div:has(> button > .line-clamp-2):has(> button + div.ps-9) {
@@ -86,8 +132,52 @@
 
 /* T3 uses important hover utilities. Keep the title transparent over the row. */
 @layer utilities {
-  [data-thread-details-panel] button:has(> .line-clamp-2):has(+ div.ps-9) {
+  [data-thread-details-panel] button:has(> .line-clamp-2):has(+ div.ps-9),
+  [data-thread-details-panel] div.flex-wrap > div > button[aria-label^="Pull request #"] {
     background-color: transparent !important;
+  }
+}
+
+/* T3 0.1.17 groups the PR number and title in a flex row above the checks. */
+[data-thread-details-panel] div.flex-wrap:has(> div > button[aria-label^="Pull request #"]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 5px 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  &:is(:hover, :has(:focus-visible)) {
+    background-color: color-mix(in srgb, var(--foreground) 5.5%, var(--background));
+  }
+  & > div:first-child {
+    display: contents;
+    & > button:first-child {
+      grid-column: 1 / -1;
+      height: auto;
+      padding: 0;
+      gap: 8px;
+      align-items: start;
+      & > span {
+        white-space: normal;
+        text-align: start;
+        line-height: 18px;
+        overflow-wrap: anywhere;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        & > span:first-child {
+          margin-inline-end: 4px;
+          color: var(--muted-foreground);
+        }
+        & > .truncate {
+          white-space: normal;
+        }
+        overflow: hidden;
+      }
+    }
+    & > button[data-slot="popover-trigger"] {
+      margin-inline-start: 18px;
+    }
   }
 }
 

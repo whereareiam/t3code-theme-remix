@@ -4,14 +4,14 @@ Remix brings layout ideas from several coding agent apps to [T3 Code](https://gi
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/screenshots/dark.png">
-  <img alt="Remix in T3 Code with Settled open, expanded subagents, a highlighted pull request and compact Lineage in Thread Details" src=".github/assets/screenshots/light.png">
+  <img alt="Remix in T3 Code with Settled open, subagents in chat, a highlighted pull request, compact Lineage and inline usage bars" src=".github/assets/screenshots/light.png">
 </picture>
 
-_Captured in T3 Code Beta 0.1.16 with fictional projects, messages, pull requests and agent activity._
+_Captured in T3 Code Beta 0.1.17 with fictional projects, messages, pull requests and agent activity._
 
 - **Sidebar** — blue dots mark completed work, yellow dots request your attention, and a ring shows work in progress. Settled threads open above the disclosure.
-- **Conversation** — chevrons identify expandable command groups. A thin guide connects subagents, with their status and elapsed time alongside each title.
-- **Thread Details** — pull request titles wrap to three lines. In Lineage, hover over a related session or focus it with the keyboard to see its status or elapsed time.
+- **Conversation** — chevrons identify expandable command groups. A thin guide connects subagents, with elapsed time and a status icon beside each title.
+- **Thread Details** — pull request titles wrap to three lines. Usage bars sit between each limit and its percentage. In Lineage, hover over a related session or focus it with the keyboard to see its status or elapsed time.
 
 Remix is a theme for T3 Code desktop and web. It includes dark and light palettes and uses the app's built-in controls.
 
@@ -30,7 +30,7 @@ The command changes the theme for the desktop app on that machine and the web ap
 
 ## Recommended settings
 
-Installing Remix leaves your T3 Code preferences unchanged. For a compact layout, open **Settings** and search for the options below. These names match T3 Code Beta 0.1.16.
+Installing Remix leaves your T3 Code preferences unchanged. For a compact layout, open **Settings** and search for the options below. These names match T3 Code Beta 0.1.17.
 
 | Setting                                         | Recommended value | Effect                                                                 |
 | ----------------------------------------------- | ----------------- | ---------------------------------------------------------------------- |
@@ -44,11 +44,13 @@ Installing Remix leaves your T3 Code preferences unchanged. For a compact layout
 
 Under **Labs**, enable **Boring sidebar** to reveal **Two-line folder rows**. This layout already omits the Working section.
 
+To see the inline bars, enable **Usage limits** under **Thread details** and expand the provider in the panel.
+
 For compact thread cards, open **Appearance** and arrange the top row from left to right with the title, a spacer, the pull request and the time. Set the title to truncate and hide the other details.
 
 ## Compatibility
 
-Tested with T3 Code Beta 0.1.16 on macOS. Some styles depend on the layout and English labels in that version. A T3 update or another language can affect the indicators and toolbar. On narrow windows the controls can collapse to icons.
+Tested with T3 Code Beta 0.1.17 on macOS. Some styles depend on the layout and English labels in that version. A T3 update or another language can affect the indicators and toolbar. On narrow windows the controls can collapse to icons.
 
 If something looks wrong, [report a bug](https://github.com/whereareiam/t3code-theme-remix/issues/new/choose) with your T3 version, window size and appearance.
 
