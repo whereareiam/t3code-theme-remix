@@ -56,11 +56,12 @@
   border-color: #252525 !important;
 }
 
-/* Keep T3's live fill width and pace marker inside the middle column. */
+/* Desktop uses hash links and web uses paths. Match the usage meter by its
+   track so both clients keep T3's live fill and pace marker in the middle. */
 [data-thread-details-panel]
   section:has([class~="group/limits"])
   [data-slot="collapsible-panel"]
-  a[href="/usage"] {
+  a:has(> span[aria-hidden="true"] > span[style*="width"]) {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(36px, 1fr) 36px;
   gap: 8px;

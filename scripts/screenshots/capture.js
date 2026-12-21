@@ -126,25 +126,37 @@ async function checkLineage(page) {
 }
 
 async function checkUsageBars(details) {
-  const rows = details.locator('section:has([class~="group/limits"]) a[href="/usage"]');
-  assert.equal(await rows.count(), 2);
-  for (const row of await rows.all()) {
-    const layout = await row.evaluate((el) => {
+  const links = details.locator('section:has([class~="group/limits"]) [data-slot="collapsible-panel"] a');
+  assert.equal(await links.count(), 2);
+  for (const link of await links.all()) {
+    const layouts = await link.evaluate((el) => {
       const [track, label, value] = el.children;
-      const bar = track.getBoundingClientRect();
-      const fill = track.firstElementChild.getBoundingClientRect();
-      return {
-        height: el.offsetHeight,
-        thickness: bar.height,
-        inline:
-          label.getBoundingClientRect().right < bar.left && bar.right < value.getBoundingClientRect().left,
-        error: Math.abs(fill.width - (bar.width * parseFloat(value.textContent)) / 100),
+      const measure = () => {
+        const bar = track.getBoundingClientRect();
+        const fill = track.firstElementChild.getBoundingClientRect();
+        return {
+          height: el.offsetHeight,
+          thickness: bar.height,
+          inline:
+            label.getBoundingClientRect().right < bar.left && bar.right < value.getBoundingClientRect().left,
+          error: Math.abs(fill.width - (bar.width * parseFloat(value.textContent)) / 100),
+        };
       };
+      // The desktop router prepends the window path to the hash route.
+      const href = el.getAttribute("href");
+      const web = measure();
+      try {
+        el.setAttribute("href", "/index.html#/usage");
+        return { web, desktop: measure() };
+      } finally {
+        el.setAttribute("href", href);
+      }
     });
-    assert.equal(layout.height, 24);
-    assert.equal(layout.thickness, 3);
-    assert(layout.inline, "Usage bars must sit between the label and the percentage");
-    assert(layout.error < 1, "The fill must match the displayed percentage");
+    assert.deepEqual(layouts.desktop, layouts.web, "Usage bars must match across desktop and web routes");
+    assert.equal(layouts.web.height, 24);
+    assert.equal(layouts.web.thickness, 3);
+    assert(layouts.web.inline, "Usage bars must sit between the label and the percentage");
+    assert(layouts.web.error < 1, "The fill must match the displayed percentage");
   }
 }
 
